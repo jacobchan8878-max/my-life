@@ -25,7 +25,7 @@ $('st1').innerHTML=ST.phones;$('st2').innerHTML=ST.shut;$('st3').innerHTML=ST.sh
 
 const S={},KEY='nb27',pend=new Set();let db=null,ready=false,season=cur,cat='all',fresh='';
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'));JSON.parse(localStorage.getItem(KEY+'p')||'[]').forEach(k=>pend.add(k))}catch(e){}
-const loc=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(KEY+'p',JSON.stringify([...pend]))}catch(e){}};
+const loc=()=>{window.MYLIFE_CHANGED?.();try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(KEY+'p',JSON.stringify([...pend]))}catch(e){}};
 const say=t=>document.querySelectorAll('.save').forEach(e=>e.textContent=t),OK='Saved everywhere. Your iPad and laptop match.',OFF='You\'re offline. Keep going, it\'s saved here and will sync when you\'re back online.';
 let chain=Promise.resolve();
 const wait=(p,ms)=>Promise.race([p,new Promise((_,x)=>setTimeout(x,ms))]);
@@ -402,7 +402,7 @@ const IN=['addt','habt','trot','piet','sqt','papn','paps'];const hot=window.clau
 route();fields();ptm();beat();setInterval(beat,1000);
 const offline=()=>{if(!ready)say(navigator.onLine===false?OFF:'Saved on this device only right now.')};let stop=null;
 const connect=async()=>{const t0=setTimeout(offline,10000);try{db=await window.claude?.use?.('db')??null;if(!db)return offline();stop?.();
- stop=db.collection('book').onSnapshot(q=>{q.docs.forEach(d=>{if(!pend.has(d.id)&&!(d.id in ft))S[d.id]=d.data().v});loc();if(!q.metadata?.fromCache&&!ready){ready=true;clearTimeout(t0);if(pend.size)[...pend].forEach(push);else say(OK)}draw();fields()},()=>{ready=false;offline()})}catch(e){offline()}};
+ stop=db.collection('book').onSnapshot(q=>{q.docs.forEach(d=>{if(!pend.has(d.id)&&!(d.id in ft))S[d.id]=d.data().v});loc();if(!q.metadata?.fromCache&&!ready){ready=true;clearTimeout(t0);if(pend.size)[...pend].forEach(push);else say(OK);window.MYLIFE_READY?.()}draw();fields()},()=>{ready=false;offline()})}catch(e){offline()}};
 document.querySelectorAll('.gi').forEach(e=>{e.innerHTML=planet(0).replace(/<g>.*<\/g>/,'')});
 // ---- Motion ----
 const EO='cubic-bezier(.2,.8,.2,1)',GD='#ffe2a0',ctr=e=>{const r=e.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
@@ -459,4 +459,14 @@ let introT=-99;const intro=()=>{const h=$('v-home');h.classList.remove('boot');i
 setTimeout(()=>$('v-home').classList.remove('boot'),6000);
 
 if(view!=='home'){started=1;$('v-home').classList.remove('boot')}connect();
+window.MYLIFE_SUM=()=>{const D7=[0,1,2,3,4,5,6],ds=D7.map(i=>iso(plus(today,-i)));return{at:new Date().toISOString(),day:T0,
+ tasks:T.filter(t=>S['t-'+t[0]]).map(t=>t[0]).sort(),
+ today:T.filter(t=>S['t-'+t[0]]===T0).map(t=>[t[0],t[3],t[4]]),open:open().slice(0,8).map(t=>[t[0],t[3],t[4]]),
+ habits:ds.map(d=>({day:d,done:hl().filter(h=>S[hk(d,h.id)]).map(h=>h.id)})).filter(e=>e.done.length),
+ sets:ds.flatMap(d=>keys(`gs-${d}-`).map(k=>({day:d,id:k.slice(14),n:+S[k]||0}))).slice(0,60),
+ days:D7.map(i=>iso(plus(today,i))).map(d=>({day:d,b:today0(d).filter(b=>!isOff(b.n)).map(b=>[b.i,b.a||'',b.b||'',b.n.slice(0,60),S[`bl-${d}-${b.i}`]?1:0])}))}};
+window.MYLIFE_TAKE=(k,v)=>{let m;const on=!!v;if(m=/^bl-(\d{4}-\d\d-\d\d)-(\d+)$/.exec(k)){if(!!S[k]!==on)tickBlock(m[1],+m[2])}
+ else if(m=/^gs-(\d{4}-\d\d-\d\d)-([a-z0-9-]+)$/.exec(k)){const n=Math.min(99,Math.max(0,Math.round(+v)||0));if(n!==cnt(m[1],m[2]))addSet(m[1],m[2],n-cnt(m[1],m[2]))}
+ else if(m=/^h-(\d{4}-\d\d-\d\d)-(.+)$/.exec(k)){if(!!S[k]!==on&&hl().some(h=>h.id===m[2]))put(k,on?m[1]:null)}
+ else if(/^t-/.test(k)&&T.some(t=>'t-'+t[0]===k)&&!!S[k]!==on)put(k,on?(/^\d{4}-\d\d-\d\d$/.test(v)?v:T0):null)};
 }
