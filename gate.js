@@ -1,0 +1,25 @@
+// The sign-in screen, the first import, and the small account panel.
+(()=>{const $=i=>document.getElementById(i),ls=localStorage,PK='nbplan',ED={'auth/invalid-credential':'That email or password isn\'t right.','auth/wrong-password':'That email or password isn\'t right.','auth/user-not-found':'That email or password isn\'t right.','auth/invalid-email':'That doesn\'t look like an email address.','auth/too-many-requests':'Too many tries. Wait a few minutes, then try again.','auth/network-request-failed':'No internet. Connect once to sign in.','permission-denied':'Firebase refused. Check that the rules were published.'};
+const err=e=>ED[e.code]||'Something went wrong: '+(e.message||e);let lib;const fb=()=>lib||(lib=import('./fb.js').catch(e=>{lib=null;throw e}));
+const ready=()=>window.MYLIFE_FIREBASE?.apiKey&&!/PASTE/.test(window.MYLIFE_FIREBASE.apiKey);
+const g=document.createElement('dialog');g.id='gate';document.body.append(g);g.addEventListener('cancel',e=>{if(!window.PLAN)e.preventDefault()});
+const show=h=>{g.innerHTML=`<img src="icon-192.png" alt="" width="84" height="84">${h}<p id="gm" role="status"></p>`;if(!g.open)g.showModal()},msg=t=>{$('gm').textContent=t};
+const busy=async(b,f)=>{b.disabled=true;try{await f()}catch(e){msg(err(e))}b.disabled=false};
+const login=()=>{if(!ready())return show('<h1>My Life</h1><p>Almost there. The Firebase details still need to go into config.js.</p>');
+ show('<h1>My Life</h1><form id="gf"><label>Email<input id="ge" type="email" autocomplete="username" required></label><label>Password<input id="gp" type="password" autocomplete="current-password" required></label><button class="g1">Sign in</button><button type="button" class="g2" id="gr">Forgot password</button></form>');
+ $('gf').onsubmit=e=>{e.preventDefault();busy(e.submitter||$('gf').querySelector('.g1'),async()=>{msg('Signing in');const f=await fb();await f.signIn($('ge').value.trim(),$('gp').value);await enter(f)})};
+ $('gr').onclick=e=>{if(!$('ge').value)return msg('Type your email first.');busy(e.target,async()=>{await(await fb()).reset($('ge').value.trim());msg('If that email has an account, a reset link is on its way.')})}};
+const keep=p=>{ls.setItem(PK,JSON.stringify(p));location.reload()};
+const enter=async f=>{msg('Opening your saved data');const p=await f.get('_plan');if(p)return keep(JSON.parse(p));first(f)};
+const pick=(f,then)=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{if(!i.files[0])return;try{const j=JSON.parse(await i.files[0].text());if(j.app!=='my-life'||!j.plan)throw 0;msg('Saving everything');const have=await f.all(),add={};for(const k in j.book||{})if(!(k in have))add[k]=j.book[k];add._plan=JSON.stringify(j.plan);await f.putMany(add);keep(j.plan)}catch(e){msg(e===0||e instanceof SyntaxError?'That isn\'t a My Life data file.':err(e))}};i.click()};
+const first=f=>{show('<h1>Welcome</h1><p>Choose your <b>my-life-data.json</b> file to bring everything over. You only do this once, on one device.</p><button class="g1" id="gi">Choose file</button>');$('gi').onclick=()=>pick(f)};
+const account=async()=>{show('<h1>Account</h1><p id="gw">Checking</p><button class="g1" id="gb">Save a backup file</button><button class="g2" id="gi">Import a data file</button><button class="g2" id="go">Sign out</button><button class="g2" id="gc">Close</button>');$('gc').onclick=()=>g.close();
+ $('gb').onclick=()=>{const b=JSON.parse(ls.getItem('nb27')||'{}'),a=document.createElement('a');for(const k in b)if(b[k]==null)delete b[k];a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'my-life',plan:window.PLAN,book:b})],{type:'application/json'}));a.download='my-life-data.json';a.click();msg('Backup saved.')};
+ try{const f=await fb(),u=await f.user();$('gw').textContent=u?'Signed in as '+u.email:'Signed out. Your changes stay on this device until you sign in.';$('gi').onclick=()=>u?pick(f):login();$('go').textContent=u?'Sign out':'Sign in';
+  $('go').onclick=e=>{if(!u)return login();const n=JSON.parse(ls.getItem('nb27p')||'[]').length;if(n&&!e.target.dataset.sure){e.target.dataset.sure=1;return msg(`${n} change${n>1?'s haven\'t':' hasn\'t'} synced yet and would be lost. Tap Sign out again to continue.`)}busy(e.target,async()=>{await f.out();['nb27','nb27p','nb27t',PK].forEach(k=>ls.removeItem(k));location.reload()})}}catch(e){$('gw').textContent='You\'re offline. Everything is saved on this device.'}};
+window.claude={use:async n=>{if(n!=='db'||!ready())return null;const f=await fb(),u=await f.user();if(!u){login();return null}
+ f.get('_plan').then(p=>{if(p&&p!==ls.getItem(PK))ls.setItem(PK,p)}).catch(()=>{});return f.db}};
+if(window.PLAN){const b=$('acc');b.onclick=account;const s=document.createElement('script');s.src='app.js';document.body.append(s)}
+else{fb().then(f=>f.user().then(u=>u?(show('<h1>My Life</h1>'),enter(f).catch(e=>msg(err(e)))):login())).catch(login)}
+if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
